@@ -5,9 +5,14 @@ import { TabPanel, TabContext, TabList } from "@mui/lab";
 
 import { ExpandMore as ExpandMoreIcon, ExpandLess as ExpandLessIcon } from "@mui/icons-material";
 
-import Editor from "@monaco-editor/react";
+import Editor, { loader } from "@monaco-editor/react";
 
 import DriveBrowser from "./DriveBrowser";
+
+// Monaco is loaded from jsDelivr at runtime, not bundled. Without this, @monaco-editor/loader uses its own
+// default version, which lags behind Monaco releases (and so behind the DOMPurify that Monaco bundles).
+// __MONACO_VERSION__ is the installed monaco-editor version, set in vite.config.ts.
+loader.config({ paths: { vs: `https://cdn.jsdelivr.net/npm/monaco-editor@${__MONACO_VERSION__}/min/vs` } });
 
 const MINIMUM_EDITOR_HEIGHT = 40;
 const EDITOR_HEIGHT_INCREMENT = 40;
