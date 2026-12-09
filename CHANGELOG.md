@@ -13,6 +13,11 @@ tracks the SemVer.
 
 ## [Unreleased]
 
+### Changed
+
+- The "Request a compute quota" card now comes first on the quota requests
+  page, so it no longer has to be found by scrolling past existing requests.
+
 ### Fixed
 
 - Accepting a resource request now creates quotas (#79). "Accept with Requested
