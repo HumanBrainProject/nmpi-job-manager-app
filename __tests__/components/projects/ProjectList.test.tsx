@@ -37,6 +37,13 @@ describe("ProjectList", () => {
     expect(screen.getByRole("button", { name: /Request a compute quota/i })).toBeDefined();
   });
 
+  test("puts the request button before the existing requests", () => {
+    renderProjectList(collabProjects);
+    const button = screen.getByRole("button", { name: /Request a compute quota/i });
+    const firstProject = screen.getByRole("heading", { name: collabProjects[0].title });
+    expect(button.compareDocumentPosition(firstProject) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   test("renders just the request card when there are no projects", () => {
     renderProjectList([]);
     expect(screen.getByRole("button", { name: /Request a compute quota/i })).toBeDefined();

@@ -29,8 +29,14 @@ interface QuotaSelectorProps {
   setQuota: (value: number | string) => void;
 }
 
+// A platform is selected unless its quota is the number 0, which is what unchecking sets. Testing for a truthy
+// quota instead would deselect the platform as soon as the field is cleared to type a new value.
+function isSelected(quota: number | string): boolean {
+  return quota !== 0;
+}
+
 function QuotaField(props: QuotaSelectorProps) {
-  if (props.quota) {
+  if (isSelected(props.quota)) {
     return (
       <Fragment>
         <TextField
@@ -56,7 +62,7 @@ function QuotaField(props: QuotaSelectorProps) {
 
 function QuotaSelector(props: QuotaSelectorProps) {
   const toggleQuota = () => {
-    if (props.quota) {
+    if (isSelected(props.quota)) {
       props.setQuota(0);
     } else {
       props.setQuota(DEMO_QUOTA_SIZES[props.label]);
@@ -68,7 +74,7 @@ function QuotaSelector(props: QuotaSelectorProps) {
       <Box width="6rem" sx={{ display: "flex", alignItems: "center" }}>
         <Typography variant="body2">{props.label}</Typography>
       </Box>
-      <Checkbox checked={Boolean(props.quota)} onChange={toggleQuota} />
+      <Checkbox checked={isSelected(props.quota)} onChange={toggleQuota} />
       <QuotaField {...props}></QuotaField>
     </Stack>
   );

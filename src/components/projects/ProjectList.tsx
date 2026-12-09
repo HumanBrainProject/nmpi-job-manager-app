@@ -83,17 +83,6 @@ function ProjectList(props: ProjectListProps) {
         Compute quota requests
       </Typography>
       <Grid container spacing={4}>
-        {props.projects.map((project, index) => (
-          <Grid item key={index} xs={12} sm={6} md={4}>
-            <ProjectCard
-              project={project}
-              index={index}
-              handleSubmit={handleSubmit}
-              handleEdit={setSelectedProject}
-              handleDelete={handleDelete}
-            />
-          </Grid>
-        ))}
         <Grid item key={-1} xs={12} sm={6} md={4}>
           <Card
             key={-1}
@@ -113,6 +102,17 @@ function ProjectList(props: ProjectListProps) {
             </CardContent>
           </Card>
         </Grid>
+        {props.projects.map((project, index) => (
+          <Grid item key={index} xs={12} sm={6} md={4}>
+            <ProjectCard
+              project={project}
+              index={index}
+              handleSubmit={handleSubmit}
+              handleEdit={setSelectedProject}
+              handleDelete={handleDelete}
+            />
+          </Grid>
+        ))}
       </Grid>
       <EditProjectDialog
         mode="edit"

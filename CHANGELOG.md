@@ -13,6 +13,25 @@ tracks the SemVer.
 
 ## [Unreleased]
 
+### Changed
+
+- The "Request a compute quota" card now comes first on the quota requests
+  page, so it no longer has to be found by scrolling past existing requests.
+
+### Fixed
+
+- Accepting a resource request now creates quotas (#79). "Accept with Requested
+  Quotas" creates the quotas the user requested; "Accept but Set Different
+  Quotas" first shows the requested quotas for the administrator to adjust.
+  Previously both buttons only changed the request's status.
+- The "Add quota" row in the administration section posted a limit of 0 unless
+  the limit field was edited, rather than the default limit it displayed.
+- A requested Demo quota was loaded into the BrainScaleS field when reopening a
+  quota request, and a description that was not the expected JSON stopped the
+  dialog opening.
+- Clearing a quota field to type a new value in the quota request dialog
+  deselected the system and hid the field.
+
 ## [3.4.0] — 2026-06-25
 
 This release covers the move to TypeScript, the React 19 / MUI 6 toolchain

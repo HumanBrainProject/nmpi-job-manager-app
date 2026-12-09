@@ -12,6 +12,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import QuotaSelector from "./QuotaSelector";
 import type { Project } from "../../types";
+import { parseRequestedQuotas } from "../../utils";
 
 function capitalizeFirstLetter(string: string): string {
   return string.charAt(0).toUpperCase() + string.slice(1);
@@ -47,23 +48,21 @@ function EditProjectDialog({ project, open, onClose, mode }: EditProjectDialogPr
     if (project) {
       setTitle(project.title || "");
       setAbstract(project.abstract || "");
-      if (project.description) {
-        const quotas = JSON.parse(project.description).requestedQuotas;
-        if ("BrainScaleS" in quotas) {
-          setBssQuota(quotas.BrainScaleS);
-        }
-        if ("BrainScaleS-2" in quotas) {
-          setBss2Quota(quotas["BrainScaleS-2"]);
-        }
-        if ("Spikey" in quotas) {
-          setSpikeyQuota(quotas.Spikey);
-        }
-        if ("SpiNNaker" in quotas) {
-          setSpinnQuota(quotas.SpiNNaker);
-        }
-        if ("Demo" in quotas) {
-          setBssQuota(quotas.Demo);
-        }
+      const quotas = parseRequestedQuotas(project.description) ?? {};
+      if ("BrainScaleS" in quotas) {
+        setBssQuota(quotas.BrainScaleS);
+      }
+      if ("BrainScaleS-2" in quotas) {
+        setBss2Quota(quotas["BrainScaleS-2"]);
+      }
+      if ("Spikey" in quotas) {
+        setSpikeyQuota(quotas.Spikey);
+      }
+      if ("SpiNNaker" in quotas) {
+        setSpinnQuota(quotas.SpiNNaker);
+      }
+      if ("Demo" in quotas) {
+        setDemoQuota(quotas.Demo);
       }
     }
   }, [project]);
