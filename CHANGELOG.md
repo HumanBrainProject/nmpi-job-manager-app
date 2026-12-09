@@ -13,6 +13,20 @@ tracks the SemVer.
 
 ## [Unreleased]
 
+### Changed
+
+- In the administration section, each platform of a resource request is
+  approved or declined separately, so that, for example, SpiNNaker and
+  BrainScaleS administrators can each decide on their own platform. The limit
+  to grant can be adjusted before approving, and a decline can be undone. A
+  request is accepted when its first platform is approved, and rejected when
+  every platform is declined. Declined platforms are recorded in the request's
+  description, which needs a Job Queue API that lets administrators edit
+  submitted requests.
+- The "under review" view of the administration section also lists accepted
+  requests that still have a platform to decide, and each request shows the
+  state of each requested platform.
+
 ## [3.5.0] — 2026-12-09
 
 This release makes accepting a resource request create the requested quotas,

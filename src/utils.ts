@@ -1,3 +1,5 @@
+import type { Project, Quota } from "./types";
+
 function timeFormat(defaultFormatDate: string | null | undefined): string {
   const formattedDate =
     String(defaultFormatDate).slice(0, 4) +
@@ -59,16 +61,27 @@ function guessContentType(url: string): string | null | undefined {
   }
 }
 
-// Requested quotas are stored in a project's description as JSON, {"requestedQuotas": {platform: limit}}
-// (see EditProjectDialog). Returns null if the description is not in that form, and keeps only positive
-// numeric limits (the dialog may have stored them as strings).
-function parseRequestedQuotas(description: string | null | undefined): Record<string, number> | null {
-  let requested: unknown;
+// A resource request's quotas are stored in the project's description as JSON:
+// {"requestedQuotas": {platform: limit}, "declinedPlatforms": [platform, ...]}.
+// "requestedQuotas" is written by the user (see EditProjectDialog); "declinedPlatforms" is written by admins,
+// who approve or decline each requested platform separately (see ResourceRequestDialog). Its presence, even
+// when empty, marks a request handled per platform.
+interface QuotaRequest {
+  requested: Record<string, number>;
+  declined: string[];
+  perPlatform: boolean;
+}
+
+// Returns null if the description is not in that form. Keeps only positive numeric limits (the user's dialog
+// may have stored them as strings).
+function parseQuotaRequest(description: string | null | undefined): QuotaRequest | null {
+  let parsed: { requestedQuotas?: unknown; declinedPlatforms?: unknown };
   try {
-    requested = JSON.parse(description || "").requestedQuotas;
+    parsed = JSON.parse(description || "");
   } catch {
     return null;
   }
+  const requested = parsed?.requestedQuotas;
   if (typeof requested !== "object" || requested === null) {
     return null;
   }
@@ -79,7 +92,58 @@ function parseRequestedQuotas(description: string | null | undefined): Record<st
       quotas[platform] = limit;
     }
   }
-  return quotas;
+  const declined = Array.isArray(parsed.declinedPlatforms)
+    ? parsed.declinedPlatforms.filter((platform): platform is string => typeof platform === "string")
+    : [];
+  return { requested: quotas, declined, perPlatform: Array.isArray(parsed.declinedPlatforms) };
+}
+
+function parseRequestedQuotas(description: string | null | undefined): Record<string, number> | null {
+  return parseQuotaRequest(description)?.requested ?? null;
+}
+
+// Whether an admin still has to decide on this request: it is under review, or it was accepted when its first
+// platform was approved and another platform is still pending.
+function awaitsDecision(project: Project): boolean {
+  return (
+    project.status === "under review" ||
+    (project.status === "accepted" && platformDecisions(project).some((d) => d.state === "pending"))
+  );
+}
+
+function formatQuotaRequest(requested: Record<string, number>, declined: string[]): string {
+  return JSON.stringify({ requestedQuotas: requested, declinedPlatforms: declined });
+}
+
+// "not granted" is for requests accepted before platforms were decided separately, whose quotas may have
+// been added by hand under other platforms: a requested platform without a quota is not awaiting a decision.
+type PlatformState = "pending" | "granted" | "declined" | "not granted";
+
+interface PlatformDecision {
+  platform: string;
+  requested: number;
+  state: PlatformState;
+  granted?: Quota;
+}
+
+function platformDecisions(project: Project): PlatformDecision[] {
+  const request = parseQuotaRequest(project.description);
+  if (!request) {
+    return [];
+  }
+  let undecided: PlatformState = "pending";
+  if (project.status === "rejected") {
+    undecided = "declined";
+  } else if (project.status === "accepted" && !request.perPlatform) {
+    undecided = "not granted";
+  }
+  return Object.entries(request.requested).map(([platform, requested]) => {
+    const granted = project.quotas.find((quota) => quota.platform === platform);
+    if (granted) {
+      return { platform, requested, state: "granted", granted };
+    }
+    return { platform, requested, state: request.declined.includes(platform) ? "declined" : undecided };
+  });
 }
 
 export {
@@ -90,5 +154,10 @@ export {
   isAlmostEmpty,
   jobIsIncomplete,
   guessContentType,
+  parseQuotaRequest,
   parseRequestedQuotas,
+  formatQuotaRequest,
+  platformDecisions,
+  awaitsDecision,
 };
+export type { QuotaRequest, PlatformState, PlatformDecision };

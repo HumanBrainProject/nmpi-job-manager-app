@@ -3,6 +3,7 @@ import type { ChangeEvent } from "react";
 import {
   Box,
   ButtonGroup,
+  Chip,
   CircularProgress,
   Stack,
   Table,
@@ -20,6 +21,32 @@ import FilterButton from "./FilterButton";
 import ResourceRequestDialog from "./ResourceRequestDialog";
 import { queryResourceRequests } from "../../datastore";
 import type { Auth, Quota, Project } from "../../types";
+import { awaitsDecision, platformDecisions } from "../../utils";
+import type { PlatformState } from "../../utils";
+
+const platformStateColours: Record<PlatformState, "warning" | "success" | "default" | "error"> = {
+  pending: "warning",
+  granted: "success",
+  declined: "error",
+  "not granted": "default",
+};
+
+// One chip per requested platform, showing whether it is still awaiting a decision.
+function PlatformDecisionChips({ project }: { project: Project }) {
+  return (
+    <Stack direction="row" spacing={0.5} sx={{ flexWrap: "wrap", marginBottom: 0.5 }}>
+      {platformDecisions(project).map((d) => (
+        <Chip
+          key={d.platform}
+          size="small"
+          label={`${d.platform}: ${d.state}`}
+          color={platformStateColours[d.state]}
+          variant={d.state === "pending" ? "filled" : "outlined"}
+        />
+      ))}
+    </Stack>
+  );
+}
 
 interface Counter {
   [key: string]: number;
@@ -98,7 +125,9 @@ function QuotaSummary({ quotas }: { quotas: Quota[] }) {
 function ResourceRequestTable({ auth }: { auth: Auth }) {
   const [resourceRequests, setResourceRequests] = useState<Project[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [currentResourceRequest, setCurrentResourceRequest] = useState(0);
+  // The open request is identified by its URI, not its position in the list: acting on a request can change
+  // its status, and so the filtered list, while the dialog is open.
+  const [currentResourceRequest, setCurrentResourceRequest] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState("under review");
   const [searchInput, setSearchInput] = useState("");
   const [loading, setLoading] = useState(true);
@@ -127,8 +156,8 @@ function ResourceRequestTable({ auth }: { auth: Auth }) {
     return () => controller.abort();
   }, [loadData]);
 
-  const handleRowClick = (rowIndex: number) => {
-    setCurrentResourceRequest(rowIndex);
+  const handleRowClick = (resourceUri: string) => {
+    setCurrentResourceRequest(resourceUri);
     setDialogOpen(true);
   };
 
@@ -138,7 +167,9 @@ function ResourceRequestTable({ auth }: { auth: Auth }) {
   };
 
   const filterResourceRequests = (rr: Project) => {
-    let include = rr.status === statusFilter;
+    // "under review" also lists accepted requests with a platform still to decide (a request is accepted when
+    // its first platform is approved, so that the quota can be used straight away).
+    let include = statusFilter === "under review" ? awaitsDecision(rr) : rr.status === statusFilter;
     if (include && searchInput) {
       include =
         rr.title.toLowerCase().includes(searchInput) ||
@@ -193,13 +224,14 @@ function ResourceRequestTable({ auth }: { auth: Auth }) {
               </TableRow>
             </TableHead>
             <TableBody>
-              {visibleRequests.map((rr, index) => (
-                <TableRow key={rr.resource_uri} onClick={() => handleRowClick(index)}>
+              {visibleRequests.map((rr) => (
+                <TableRow key={rr.resource_uri} onClick={() => handleRowClick(rr.resource_uri)}>
                   <TableCell>{rr.title}</TableCell>
                   <TableCell>{rr.status}</TableCell>
                   <TableCell>{rr.abstract}</TableCell>
                   <TableCell>{rr.owner}</TableCell>
                   <TableCell>
+                    <PlatformDecisionChips project={rr} />
                     <QuotaSummary quotas={rr.quotas} />
                   </TableCell>
                 </TableRow>
@@ -216,7 +248,8 @@ function ResourceRequestTable({ auth }: { auth: Auth }) {
       <ResourceRequestDialog
         open={dialogOpen}
         onClose={handleClose}
-        resourceRequest={visibleRequests[currentResourceRequest]}
+        onChanged={() => loadData()}
+        resourceRequest={resourceRequests.find((rr) => rr.resource_uri === currentResourceRequest)}
         auth={auth}
       />
     </>
