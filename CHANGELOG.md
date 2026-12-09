@@ -13,8 +13,25 @@ tracks the SemVer.
 
 ## [Unreleased]
 
+## [3.5.0] — 2026-12-09
+
+This release makes accepting a resource request create the requested quotas,
+and updates dependencies to fix security advisories.
+
+### Added
+
+- `codemeta.json`, for registration in the EBRAINS Knowledge Graph.
+
 ### Changed
 
+- The code editor loads Monaco 0.58.0 from jsDelivr, the version of the
+  `monaco-editor` dependency in `package.json`, instead of the default of
+  `@monaco-editor/loader` (0.55.1), whose bundled DOMPurify has known security
+  advisories.
+- Updated development dependencies (Vite 8.4, Vitest 4.1 and transitive
+  dependencies) to fix security advisories.
+- Docker image builds always pull the latest base image, so base-image security
+  fixes reach the deployed images.
 - The "Request a compute quota" card now comes first on the quota requests
   page, so it no longer has to be found by scrolling past existing requests.
 
@@ -124,7 +141,8 @@ Earlier releases — 3.0.0 (`release-2024-01-26`, the React Router
 reimplementation) and the 2.x Create React App series before it — predate this
 changelog and are documented only in `git log`.
 
-[Unreleased]: https://github.com/HumanBrainProject/nmpi-job-manager-app/compare/v3.4.0...HEAD
+[Unreleased]: https://github.com/HumanBrainProject/nmpi-job-manager-app/compare/v3.5.0...HEAD
+[3.5.0]: https://github.com/HumanBrainProject/nmpi-job-manager-app/compare/v3.4.0...v3.5.0
 [3.4.0]: https://github.com/HumanBrainProject/nmpi-job-manager-app/compare/v3.3.0...v3.4.0
 [3.3.0]: https://github.com/HumanBrainProject/nmpi-job-manager-app/compare/v3.2.0...v3.3.0
 [3.2.0]: https://github.com/HumanBrainProject/nmpi-job-manager-app/compare/v3.1.0...v3.2.0
