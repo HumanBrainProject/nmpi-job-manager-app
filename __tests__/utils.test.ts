@@ -12,6 +12,8 @@ import {
   formatQuotaRequest,
   platformDecisions,
   awaitsDecision,
+  isValidCollabId,
+  getRequestedCollabId,
 } from "../src/utils";
 import { makeQuota, makeResourceRequest } from "./fixtures";
 
@@ -231,4 +233,49 @@ describe("platformDecisions and awaitsDecision", () => {
   test("a description without requested quotas has no platforms", () => {
     expect(platformDecisions(makeResourceRequest({ description: "Some free text" }))).toEqual([]);
   });
+});
+
+describe("isValidCollabId", () => {
+  test.each(["neuromorphic-testing-private", "private-ada.lovelace", "my_collab", "Collab2"])(
+    "accepts %j",
+    (id) => {
+      expect(isValidCollabId(id)).toBe(true);
+    }
+  );
+
+  test.each([
+    "",
+    "/evil.example",
+    "\\evil.example",
+    "\t/evil.example",
+    "a/b",
+    "-start",
+    "a b",
+    "a?b",
+    "http:x",
+  ])("rejects %j", (id) => {
+    expect(isValidCollabId(id)).toBe(false);
+  });
+});
+
+describe("getRequestedCollabId", () => {
+  const base = "https://job-manager.example/";
+
+  test("returns a valid clb-collab-id", () => {
+    expect(getRequestedCollabId(`${base}?clb-collab-id=neuromorphic-testing-private`)).toBe(
+      "neuromorphic-testing-private"
+    );
+  });
+
+  test("returns null without clb-collab-id", () => {
+    expect(getRequestedCollabId(base)).toBeNull();
+    expect(getRequestedCollabId(`${base}?clb-collab-id=`)).toBeNull();
+  });
+
+  test.each(["%09/evil.example", "%5Cevil.example", "/evil.example", "%2F%2Fevil.example"])(
+    "ignores a clb-collab-id that could redirect elsewhere (%s)",
+    (value) => {
+      expect(getRequestedCollabId(`${base}?clb-collab-id=${value}`)).toBeNull();
+    }
+  );
 });

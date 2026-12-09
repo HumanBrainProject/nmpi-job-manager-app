@@ -19,6 +19,7 @@ import ProjectListRoute, { getLoader as projectListLoader } from "./routes/proje
 import { updateProject } from "./routes/project-detail";
 import AdminRoute from "./routes/admin";
 import type { Auth } from "./types";
+import { getRequestedCollabId } from "./utils";
 
 // Define routes
 
@@ -97,8 +98,7 @@ const theme = createTheme({
 // Authenticate, then render the app
 
 async function renderApp(auth: Auth) {
-  const params = new URL(document.location.href).searchParams;
-  const requestedCollabId = params.get("clb-collab-id");
+  const requestedCollabId = getRequestedCollabId(document.location.href);
   const about = await serverInfo();
   console.log(about);
   const status = about.status;

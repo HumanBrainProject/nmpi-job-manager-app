@@ -11,6 +11,17 @@ Each release carries both a SemVer tag (`vX.Y.Z`) and a legacy date tag
 (`release-YYYY-MM-DD`); both are kept. The `version` field in `package.json`
 tracks the SemVer.
 
+## [Unreleased]
+
+### Security
+
+- A `clb-collab-id` in the app's URL that is not a valid collab id is ignored,
+  rather than used to build a redirect. A value such as `%09/evil.example`
+  produced a redirect path of the form that recent React Router advisories
+  describe as an open redirect.
+- Updated `react-router-dom` to 6.30.6, which fixes an open redirect
+  (Dependabot alert 190).
+
 ## [3.5.0] — 2026-12-09
 
 This release lets administrators approve or decline each platform of a resource

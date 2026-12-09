@@ -146,6 +146,26 @@ function platformDecisions(project: Project): PlatformDecision[] {
   });
 }
 
+// Collab ids (e.g. "neuromorphic-testing-private", or "private-<username>" for a user's private space) are
+// letters, digits, dots, underscores and hyphens. Anything else in a collab id taken from the URL, such as "/",
+// "\" or a tab, could turn a path built from it into a redirect to another site.
+const COLLAB_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+function isValidCollabId(collabId: string): boolean {
+  return COLLAB_ID_PATTERN.test(collabId);
+}
+
+// The collab requested by the Collaboratory, which embeds the app as /?clb-collab-id=<collab>, or null if there
+// is none or it is not a valid collab id.
+function getRequestedCollabId(href: string): string | null {
+  const requested = new URL(href).searchParams.get("clb-collab-id");
+  if (requested && !isValidCollabId(requested)) {
+    console.warn(`Ignoring invalid collab id in URL: ${JSON.stringify(requested)}`);
+    return null;
+  }
+  return requested || null;
+}
+
 export {
   timeFormat,
   parseArray,
@@ -159,5 +179,7 @@ export {
   formatQuotaRequest,
   platformDecisions,
   awaitsDecision,
+  isValidCollabId,
+  getRequestedCollabId,
 };
 export type { QuotaRequest, PlatformState, PlatformDecision };

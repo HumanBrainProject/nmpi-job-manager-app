@@ -12,11 +12,11 @@ import ErrorInDataLoading from "../components/general/ErrorInDataLoading";
 import { RequestedCollabContext, StatusContext } from "../context";
 import StatusWarning from "../components/general/StatusWarning";
 import type { Auth } from "../types";
+import { getRequestedCollabId } from "../utils";
 
 export function getLoader(auth: Auth) {
   const loader = async () => {
-    const params = new URL(document.location.href).searchParams;
-    const requestedCollabId = params.get("clb-collab-id");
+    const requestedCollabId = getRequestedCollabId(document.location.href);
     if (requestedCollabId) {
       return redirect(`/${requestedCollabId}/jobs/`);
     } else {
