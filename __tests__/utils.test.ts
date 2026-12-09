@@ -8,7 +8,12 @@ import {
   jobIsIncomplete,
   guessContentType,
   parseRequestedQuotas,
+  parseQuotaRequest,
+  formatQuotaRequest,
+  platformDecisions,
+  awaitsDecision,
 } from "../src/utils";
+import { makeQuota, makeResourceRequest } from "./fixtures";
 
 describe("timeFormat", () => {
   test("formats datetime string as expected", () => {
@@ -150,4 +155,80 @@ describe("parseRequestedQuotas", () => {
       expect(parseRequestedQuotas(description)).toBeNull();
     }
   );
+});
+
+describe("parseQuotaRequest and formatQuotaRequest", () => {
+  test("round-trip the requested quotas and declined platforms", () => {
+    const description = formatQuotaRequest({ SpiNNaker: 5000, Demo: 1 }, ["Demo"]);
+    expect(parseQuotaRequest(description)).toEqual({
+      requested: { SpiNNaker: 5000, Demo: 1 },
+      declined: ["Demo"],
+      perPlatform: true,
+    });
+  });
+
+  test("a request written by the user is not yet handled per platform", () => {
+    const description = JSON.stringify({ requestedQuotas: { SpiNNaker: 5000 } });
+    expect(parseQuotaRequest(description)).toEqual({
+      requested: { SpiNNaker: 5000 },
+      declined: [],
+      perPlatform: false,
+    });
+  });
+});
+
+describe("platformDecisions and awaitsDecision", () => {
+  const requestedQuotas = { SpiNNaker: 5000, "BrainScaleS-2": 2 };
+  const states = (project: Parameters<typeof platformDecisions>[0]) =>
+    Object.fromEntries(platformDecisions(project).map((d) => [d.platform, d.state]));
+
+  test("every platform of a request under review is pending until decided", () => {
+    const project = makeResourceRequest({
+      status: "under review",
+      description: JSON.stringify({ requestedQuotas, declinedPlatforms: ["BrainScaleS-2"] }),
+    });
+    expect(states(project)).toEqual({ SpiNNaker: "pending", "BrainScaleS-2": "declined" });
+    expect(awaitsDecision(project)).toBe(true);
+  });
+
+  test("a platform with a quota is granted, whatever its limit", () => {
+    const project = makeResourceRequest({
+      status: "accepted",
+      description: formatQuotaRequest(requestedQuotas, []),
+      quotas: [makeQuota({ platform: "SpiNNaker", limit: 10 })],
+    });
+    const decisions = platformDecisions(project);
+    expect(decisions[0]).toMatchObject({ platform: "SpiNNaker", state: "granted", requested: 5000 });
+    expect(decisions[0].granted?.limit).toBe(10);
+    expect(decisions[1].state).toBe("pending");
+    expect(awaitsDecision(project)).toBe(true);
+  });
+
+  test("a request accepted before per-platform decisions is not awaiting one", () => {
+    const project = makeResourceRequest({
+      status: "accepted",
+      description: JSON.stringify({ requestedQuotas }),
+      quotas: [makeQuota({ platform: "SpiNNaker" })],
+    });
+    expect(states(project)).toEqual({ SpiNNaker: "granted", "BrainScaleS-2": "not granted" });
+    expect(awaitsDecision(project)).toBe(false);
+  });
+
+  test("requests in preparation or rejected are not awaiting a decision", () => {
+    const description = JSON.stringify({ requestedQuotas });
+    expect(awaitsDecision(makeResourceRequest({ status: "in preparation", description }))).toBe(false);
+    const rejected = makeResourceRequest({ status: "rejected", description });
+    expect(states(rejected)).toEqual({ SpiNNaker: "declined", "BrainScaleS-2": "declined" });
+    expect(awaitsDecision(rejected)).toBe(false);
+  });
+
+  test("a request under review awaits a decision even if it requested no quotas", () => {
+    expect(awaitsDecision(makeResourceRequest({ status: "under review", description: "Some free text" }))).toBe(
+      true
+    );
+  });
+
+  test("a description without requested quotas has no platforms", () => {
+    expect(platformDecisions(makeResourceRequest({ description: "Some free text" }))).toEqual([]);
+  });
 });

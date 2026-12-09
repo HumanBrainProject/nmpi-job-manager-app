@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import ResourceRequestTable from "../../../src/components/admin/ResourceRequestTable";
-import { makeResourceRequest, resourceRequests } from "../../fixtures";
+import { makeQuota, makeResourceRequest, resourceRequests } from "../../fixtures";
+
+const requestedQuotas = { SpiNNaker: 5000, "BrainScaleS-2": 2 };
 
 describe("ResourceRequestTable", () => {
   beforeEach(() => {
@@ -10,8 +12,50 @@ describe("ResourceRequestTable", () => {
     fetchMock.mockResponse(JSON.stringify(resourceRequests));
   });
 
-  it("shows requests with the default 'under review' status filter", async () => {
+  it("by default lists requests under review and accepted ones with a platform still to decide", async () => {
+    fetchMock.mockResponse(
+      JSON.stringify([
+        makeResourceRequest({
+          title: "Waiting for both",
+          resource_uri: "/projects/a",
+          description: JSON.stringify({ requestedQuotas }),
+        }),
+        makeResourceRequest({
+          title: "Waiting for BrainScaleS-2",
+          status: "accepted",
+          resource_uri: "/projects/b",
+          description: JSON.stringify({ requestedQuotas, declinedPlatforms: [] }),
+          quotas: [makeQuota({ platform: "SpiNNaker", resource_uri: "/projects/b/quotas/1" })],
+        }),
+        makeResourceRequest({
+          title: "All decided",
+          status: "accepted",
+          resource_uri: "/projects/c",
+          description: JSON.stringify({ requestedQuotas, declinedPlatforms: ["BrainScaleS-2"] }),
+          quotas: [makeQuota({ platform: "SpiNNaker", resource_uri: "/projects/c/quotas/1" })],
+        }),
+        makeResourceRequest({
+          title: "Accepted before per-platform decisions",
+          status: "accepted",
+          resource_uri: "/projects/d",
+          description: JSON.stringify({ requestedQuotas }),
+          quotas: [makeQuota({ platform: "SpiNNaker", resource_uri: "/projects/d/quotas/1" })],
+        }),
+      ])
+    );
     render(<ResourceRequestTable auth={{ token: "t" }} />);
+
+    expect(await screen.findByText("Waiting for both")).toBeTruthy();
+    const waitingRow = within(screen.getByText("Waiting for BrainScaleS-2").closest("tr") as HTMLElement);
+    expect(waitingRow.getByText("BrainScaleS-2: pending")).toBeTruthy();
+    expect(waitingRow.getByText("SpiNNaker: granted")).toBeTruthy();
+    expect(screen.queryByText("All decided")).toBeNull();
+    expect(screen.queryByText("Accepted before per-platform decisions")).toBeNull();
+  });
+
+  it("shows requests with the 'under review' status filter", async () => {
+    render(<ResourceRequestTable auth={{ token: "t" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "under review" }));
 
     expect(await screen.findByText("Under review project")).toBeTruthy();
     expect(screen.queryByText("Accepted project")).toBeNull();
@@ -20,6 +64,7 @@ describe("ResourceRequestTable", () => {
 
   it("switches the visible requests when another status filter is selected", async () => {
     render(<ResourceRequestTable auth={{ token: "t" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "under review" }));
     await screen.findByText("Under review project");
 
     fireEvent.click(screen.getByRole("button", { name: "accepted" }));
@@ -58,6 +103,7 @@ describe("ResourceRequestTable", () => {
   it("shows a per-category message when the selected category has no requests", async () => {
     // The default fixture has no "in preparation" requests.
     render(<ResourceRequestTable auth={{ token: "t" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "under review" }));
     await screen.findByText("Under review project");
 
     fireEvent.click(screen.getByRole("button", { name: "in preparation" }));
@@ -67,10 +113,53 @@ describe("ResourceRequestTable", () => {
 
   it("filters the visible requests by the search field", async () => {
     render(<ResourceRequestTable auth={{ token: "t" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "under review" }));
     await screen.findByText("Under review project");
 
     fireEvent.change(screen.getByLabelText("Search"), { target: { value: "nomatch" } });
 
     expect(screen.queryByText("Under review project")).toBeNull();
+  });
+
+  it("keeps the dialog on the same request after a decision removes it from the list", async () => {
+    const before = makeResourceRequest({
+      title: "Single platform",
+      resource_uri: "/projects/a",
+      description: JSON.stringify({ requestedQuotas: { SpiNNaker: 5000 } }),
+    });
+    const other = makeResourceRequest({
+      title: "Another request",
+      resource_uri: "/projects/b",
+      submission_date: "2025-01-01",
+      description: JSON.stringify({ requestedQuotas: { SpiNNaker: 10 } }),
+    });
+    let approved = false;
+    fetchMock.mockResponse(async (req: Request) => {
+      if (req.method === "PUT") {
+        return { status: 200, body: "" };
+      }
+      if (req.method === "POST") {
+        approved = true;
+        return { status: 201, body: "" };
+      }
+      const after = {
+        ...before,
+        status: "accepted",
+        description: JSON.stringify({ requestedQuotas: { SpiNNaker: 5000 }, declinedPlatforms: [] }),
+        quotas: [makeQuota({ platform: "SpiNNaker", limit: 5000, resource_uri: "/projects/a/quotas/1" })],
+      };
+      return JSON.stringify(approved ? [after, other] : [before, other]);
+    });
+    render(<ResourceRequestTable auth={{ token: "t" }} />);
+
+    fireEvent.click(await screen.findByText("Single platform"));
+    const dialog = within(await screen.findByRole("dialog"));
+    fireEvent.click(dialog.getByRole("button", { name: "Approve" }));
+
+    // the request has left the "under review" list, but the dialog still shows it
+    expect(await dialog.findByText("Granted 5000 core-hours")).toBeTruthy();
+    await screen.findByText("Another request");
+    expect(screen.queryAllByText("Single platform").length).toBe(1);
+    expect(dialog.getByText("Single platform", { exact: false })).toBeTruthy();
   });
 });

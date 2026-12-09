@@ -84,7 +84,8 @@ export interface NewQuota {
 // (PUT .../{resource_uri}).
 export interface ProjectUpdate {
   title: string;
-  status: string;
+  // Omitted to update an admin-only field (e.g. the description) without changing the status.
+  status?: string;
   abstract: string;
   owner: string;
   description?: string;
