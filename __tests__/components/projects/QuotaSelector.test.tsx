@@ -56,4 +56,11 @@ describe("QuotaSelector", () => {
 
     expect(setQuota).toHaveBeenCalledWith("250");
   });
+
+  test("clearing the quota field keeps the platform selected", () => {
+    render(<QuotaSelector label="SpiNNaker" quota="" setQuota={vi.fn()} />);
+
+    expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("");
+  });
 });

@@ -29,6 +29,8 @@ tracks the SemVer.
 - A requested Demo quota was loaded into the BrainScaleS field when reopening a
   quota request, and a description that was not the expected JSON stopped the
   dialog opening.
+- Clearing a quota field to type a new value in the quota request dialog
+  deselected the system and hid the field.
 
 ## [3.4.0] — 2026-06-25
 
