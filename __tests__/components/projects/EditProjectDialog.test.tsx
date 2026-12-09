@@ -75,4 +75,22 @@ describe("EditProjectDialog", () => {
     const update = onClose.mock.calls[0][0];
     expect(JSON.parse(update.description).requestedQuotas.SpiNNaker).toBe(5000);
   });
+
+  test("requested quotas in the description are loaded into their own platforms", () => {
+    const onClose = vi.fn();
+    const description = JSON.stringify({ requestedQuotas: { Demo: 2, SpiNNaker: 100 } });
+    renderDialog({ project: { ...baseProject, description }, onClose });
+
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(JSON.parse(onClose.mock.calls[0][0].description).requestedQuotas).toEqual({
+      Demo: 2,
+      SpiNNaker: 100,
+    });
+  });
+
+  test("a description that is not JSON does not stop the dialog rendering", () => {
+    renderDialog({ project: { ...baseProject, description: "Some free text" } });
+    expect((screen.getByLabelText(/Title/) as HTMLInputElement).value).toBe("My project");
+  });
 });

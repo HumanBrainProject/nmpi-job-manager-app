@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { ChangeEvent } from "react";
 import {
   MenuItem,
@@ -14,7 +13,7 @@ import {
 import { SelectChangeEvent } from "@mui/material/Select";
 
 import type { Quota } from "../../types";
-import { defaultQuotaSizes, platformUnits } from "../../globals";
+import { platformUnits } from "../../globals";
 
 interface QuotasTableProps {
   quotas: Quota[];
@@ -27,7 +26,6 @@ interface QuotasTableProps {
 
 function QuotasTable(props: QuotasTableProps) {
   const { quotas, newQuotaPlatform, setNewQuotaPlatform, newQuotaLimit, setNewQuotaLimit } = props;
-  const [nonDefaultQuota, setNonDefaultQuota] = useState(false);
 
   const isValidNumber = (value: string) => {
     return !isNaN(Number(value));
@@ -56,9 +54,8 @@ function QuotasTable(props: QuotasTableProps) {
         <TableCell>
           <TextField
             size="small"
-            value={nonDefaultQuota ? newQuotaLimit : defaultQuotaSizes[newQuotaPlatform]}
+            value={newQuotaLimit}
             onChange={(event: ChangeEvent<HTMLInputElement>) => {
-              setNonDefaultQuota(true);
               setNewQuotaLimit(event.target.value);
             }}
             error={!isValidNumber(newQuotaLimit)}

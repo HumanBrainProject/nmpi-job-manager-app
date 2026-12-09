@@ -7,6 +7,7 @@ import {
   isAlmostEmpty,
   jobIsIncomplete,
   guessContentType,
+  parseRequestedQuotas,
 } from "../src/utils";
 
 describe("timeFormat", () => {
@@ -130,4 +131,23 @@ describe("guessContentType", () => {
   test("is case-insensitive", () => {
     expect(guessContentType("IMAGE.PNG")).toBe("image/png");
   });
+});
+
+describe("parseRequestedQuotas", () => {
+  test("returns the requested quotas as numbers", () => {
+    const description = JSON.stringify({ requestedQuotas: { SpiNNaker: 5000, "BrainScaleS-2": "1.5" } });
+    expect(parseRequestedQuotas(description)).toEqual({ SpiNNaker: 5000, "BrainScaleS-2": 1.5 });
+  });
+
+  test("drops limits that are not positive numbers", () => {
+    const description = JSON.stringify({ requestedQuotas: { SpiNNaker: 0, Demo: "abc", Spikey: -1 } });
+    expect(parseRequestedQuotas(description)).toEqual({});
+  });
+
+  test.each([undefined, null, "", "Some free text", "{}", "null", '{"requestedQuotas": 3}'])(
+    "returns null for %j",
+    (description) => {
+      expect(parseRequestedQuotas(description)).toBeNull();
+    }
+  );
 });
