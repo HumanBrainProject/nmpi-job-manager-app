@@ -11,26 +11,11 @@ Each release carries both a SemVer tag (`vX.Y.Z`) and a legacy date tag
 (`release-YYYY-MM-DD`); both are kept. The `version` field in `package.json`
 tracks the SemVer.
 
-## [Unreleased]
-
-### Changed
-
-- In the administration section, each platform of a resource request is
-  approved or declined separately, so that, for example, SpiNNaker and
-  BrainScaleS administrators can each decide on their own platform. The limit
-  to grant can be adjusted before approving, and a decline can be undone. A
-  request is accepted when its first platform is approved, and rejected when
-  every platform is declined. Declined platforms are recorded in the request's
-  description, which needs a Job Queue API that lets administrators edit
-  submitted requests.
-- The "under review" view of the administration section also lists accepted
-  requests that still have a platform to decide, and each request shows the
-  state of each requested platform.
-
 ## [3.5.0] — 2026-12-09
 
-This release makes accepting a resource request create the requested quotas,
-and updates dependencies to fix security advisories.
+This release lets administrators approve or decline each platform of a resource
+request separately, creating the quotas as they do so, and updates dependencies
+to fix security advisories.
 
 ### Added
 
@@ -38,6 +23,17 @@ and updates dependencies to fix security advisories.
 
 ### Changed
 
+- In the administration section, each platform of a resource request is
+  approved or declined separately, so that, for example, SpiNNaker and
+  BrainScaleS administrators can each decide on their own platform. Approving
+  a platform creates its quota, with the requested limit or one set by the
+  administrator, and a decline can be undone. A request is accepted when its
+  first platform is approved, so its quota can be used straight away, and
+  rejected when every platform is declined. Declined platforms are recorded in
+  the request's description, which needs Job Queue API 2026D or later.
+- The "under review" view of the administration section also lists accepted
+  requests that still have a platform to decide, and each request shows the
+  state of each requested platform.
 - The code editor loads Monaco 0.58.0 from jsDelivr, the version of the
   `monaco-editor` dependency in `package.json`, instead of the default of
   `@monaco-editor/loader` (0.55.1), whose bundled DOMPurify has known security
@@ -51,10 +47,8 @@ and updates dependencies to fix security advisories.
 
 ### Fixed
 
-- Accepting a resource request now creates quotas (#79). "Accept with Requested
-  Quotas" creates the quotas the user requested; "Accept but Set Different
-  Quotas" first shows the requested quotas for the administrator to adjust.
-  Previously both buttons only changed the request's status.
+- Accepting a resource request did not create the requested quotas (#79); they
+  are now created as each platform is approved (see above).
 - The "Add quota" row in the administration section posted a limit of 0 unless
   the limit field was edited, rather than the default limit it displayed.
 - A requested Demo quota was loaded into the BrainScaleS field when reopening a

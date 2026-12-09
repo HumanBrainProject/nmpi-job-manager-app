@@ -37,7 +37,7 @@
   "downloadUrl": "https://github.com/HumanBrainProject/nmpi-job-manager-app/archive/refs/tags/v3.5.0.zip",
   "relatedLink": ["https://electronicvisions.github.io/hbp-sp9-guidebook"],
   "softwareHelp": ["https://ebrains.eu/support"],
-  "releaseNotes": "- Accepting a resource request now creates the requested quotas, or quotas set by the administrator\n- Fixes to the quota request and administration dialogs\n- Dependency updates to fix security advisories\n\nSee https://github.com/HumanBrainProject/nmpi-job-manager-app/blob/master/CHANGELOG.md",
+  "releaseNotes": "- Administrators approve or decline each platform of a resource request separately; approving a platform creates its quota\n- Fixes to the quota request and administration dialogs\n- Dependency updates to fix security advisories\n\nSee https://github.com/HumanBrainProject/nmpi-job-manager-app/blob/master/CHANGELOG.md",
   "programmingLanguage": ["TypeScript"],
   "softwareRequirements": ["React 19", "MUI 6", "React Router 6", "keycloak-js 26"],
   "developmentStatus": "active",
