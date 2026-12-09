@@ -4,6 +4,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 // The Monaco editor cannot render in jsdom — replace it with a plain textarea
 // that forwards its value through the same onChange contract.
 vi.mock("@monaco-editor/react", () => ({
+  loader: { config: vi.fn() },
   default: (props: any) => (
     <textarea
       aria-label="code editor"
